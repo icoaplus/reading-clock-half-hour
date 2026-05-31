@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>なんじはん</title>
+    <style>
+        body {
+            font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+            text-align: center;
+            background-color: #f0fdf4;
+            margin: 0;
+            padding: 20px;
+            touch-action: manipulation;
+        }
+        h1 {
+            color: #2d5a27;
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+        #clock-container {
+            position: relative;
+            width: 360px;
+            height: 360px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 50%;
+            border: 10px solid #555;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .number {
+            position: absolute;
+            font-size: 32px;
+            font-weight: bold;
+            width: 50px;
+            height: 50px;
+            line-height: 50px;
+            cursor: pointer;
+            border-radius: 50%;
+            transition: all 0.2s;
+            z-index: 5;
+            color: #666;
+        }
+        .number.highlight {
+            color: #d32f2f;
+            transform: scale(1.2);
+            text-shadow: 0 0 10px rgba(255, 235, 59, 0.8);
+        }
+
+        #hand-long {
+            position: absolute;
+            width: 8px;
+            height: 140px;
+            background-color: red;
+            bottom: 50%;
+            left: calc(50% - 4px);
+            transform: rotate(180deg);
+            transform-origin: bottom center;
+            z-index: 2;
+            border-radius: 4px;
+        }
+        #hand-short {
+            position: absolute;
+            width: 12px;
+            height: 100px;
+            background-color: black;
+            bottom: 50%;
+            left: calc(50% - 6px);
+            transform-origin: bottom center;
+            z-index: 3;
+            border-radius: 6px;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #center-dot {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: #333;
+            border-radius: 50%;
+            top: calc(50% - 11px);
+            left: calc(50% - 11px);
+            z-index: 10;
+        }
+
+        /* 回答エリア全体 */
+        #answer-area {
+            margin-top: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            font-weight: bold;
+        }
+        
+        /* 共通の空欄スタイル */
+        .input-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            cursor: pointer;
+            border-radius: 15px;
+            border: 5px dashed #bbb;
+            transition: background-color 0.2s;
+        }
+        
+        .input-box.filled {
+            border-style: solid;
+            border-color: #4caf50;
+            background-color: #e8f5e9;
+        }
+
+        /* 数字のボックス */
+        #display-box-ji {
+            width: 120px;
+            height: 120px;
+        }
+
+        /* 「はん」のボックス */
+        #display-box-han {
+            width: 120px;
+            height: 120px;
+        }
+
+        #inner-yomi {
+            font-size: 1.2rem;
+            color: #d32f2f;
+            height: 1.5rem;
+            margin-bottom: 5px;
+        }
+        
+        #inner-num {
+            font-size: 3.5rem;
+            color: #2e7d32;
+        }
+
+        #han-text {
+            font-size: 2.5rem;
+            color: #2e7d32;
+        }
+
+        .unit-text {
+            font-size: 3rem;
+            margin-top: 20px; /* 位置の微調整 */
+        }
+
+        #ui-area {
+            margin-top: 30px;
+        }
+        #reset-btn {
+            font-size: 1.2rem;
+            padding: 10px 30px;
+            background-color: #455a64;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px #263238;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>なんじはん</h1>
+
+    <div id="clock-container">
+        <div id="center-dot"></div>
+        <div id="hand-long"></div>
+        <div id="hand-short"></div>
+        <div id="numbers-layer"></div>
+    </div>
+
+    <div id="answer-area">
+        <!-- 数字の空欄 -->
+        <div id="display-box-ji" class="input-box">
+            <div id="inner-yomi"></div>
+            <div id="inner-num"></div>
+        </div>
+        <span class="unit-text">じ</span>
+
+        <!-- 「はん」の空欄 -->
+        <div id="display-box-han" class="input-box">
+            <div id="han-text"></div>
+        </div>
+    </div>
+
+    <div id="ui-area">
+        <button id="reset-btn">はじめから（７じはん）</button>
+    </div>
+
+    <script>
+        const handShort = document.getElementById('hand-short');
+        const boxJi = document.getElementById('display-box-ji');
+        const boxHan = document.getElementById('display-box-han');
+        const innerYomi = document.getElementById('inner-yomi');
+        const innerNum = document.getElementById('inner-num');
+        const hanText = document.getElementById('han-text');
+        const numbersLayer = document.getElementById('numbers-layer');
+        const resetBtn = document.getElementById('reset-btn');
+        
+        const yomiList = {
+            1: "いち", 2: "に", 3: "さん", 4: "よ", 5: "ご", 
+            6: "ろく", 7: "しち（なな）", 8: "はち", 9: "く", 
+            10: "じゅう", 11: "じゅういち", 12: "じゅうに"
+        };
+
+        let selectedHour = 7;
+
+        function createNumbers() {
+            for (let i = 1; i <= 12; i++) {
+                const angle = (i * 30) * (Math.PI / 180);
+                const x = 180 + 130 * Math.sin(angle) - 25;
+                const y = 180 - 130 * Math.cos(angle) - 25;
+                
+                const numDiv = document.createElement('div');
+                numDiv.className = 'number';
+                numDiv.id = 'num-' + i;
+                numDiv.innerText = i;
+                numDiv.style.left = x + 'px';
+                numDiv.style.top = y + 'px';
+                
+                numDiv.addEventListener('click', () => selectHour(i));
+                numbersLayer.appendChild(numDiv);
+            }
+        }
+
+        function selectHour(h) {
+            selectedHour = h;
+            const rotation = (h * 30) + 15;
+            handShort.style.transform = `rotate(${rotation}deg)`;
+            
+            document.querySelectorAll('.number').forEach(el => el.classList.remove('highlight'));
+            document.getElementById('num-' + h).classList.add('highlight');
+            
+            // 全ての表示をクリア
+            clearAnswer();
+        }
+
+        function clearAnswer() {
+            innerYomi.innerText = "";
+            innerNum.innerText = "";
+            hanText.innerText = "";
+            boxJi.classList.remove('filled');
+            boxHan.classList.remove('filled');
+        }
+
+        // 数字ボックスのタップ
+        boxJi.addEventListener('click', () => {
+            innerYomi.innerText = yomiList[selectedHour];
+            innerNum.innerText = selectedHour;
+            boxJi.classList.add('filled');
+        });
+
+        // 「はん」ボックスのタップ
+        boxHan.addEventListener('click', () => {
+            hanText.innerText = "はん";
+            boxHan.classList.add('filled');
+        });
+
+        resetBtn.addEventListener('click', () => {
+            selectHour(7);
+        });
+
+        createNumbers();
+        selectHour(7); 
+    </script>
+</body>
+</html>
